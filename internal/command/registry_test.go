@@ -1,90 +1,87 @@
 package command
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestValidateCommand(t *testing.T) {
 	tests := []struct {
 		name      string
 		command   Command
 		wantValid bool
-		wantErr   bool
+		wantError bool
 	}{
 		{
-			name: "valid system command",
+			name: "device required but missing",
 			command: Command{
 				Domain:    "system",
 				Operation: "status",
 			},
-			wantValid: true,
+			wantValid: false,
+			wantError: true,
 		},
 		{
-			name: "valid process command",
+			name: "device required and provided",
 			command: Command{
-				Domain:    "process",
+				Domain:       "system",
+				Operation:    "status",
+				TargetDevice: "windows-main",
+			},
+			wantValid: true,
+			wantError: false,
+		},
+		{
+			name: "device not required",
+			command: Command{
+				Domain:    "device",
 				Operation: "list",
 			},
 			wantValid: true,
+			wantError: false,
 		},
 		{
-			name: "valid files command",
+			name: "required option provided",
 			command: Command{
-				Domain:    "files",
-				Operation: "search",
+				Domain:       "files",
+				Operation:    "search",
+				TargetDevice: "windows-main",
+				Options:      map[string]string{"path": "D:/Projects"},
 			},
 			wantValid: true,
+			wantError: false,
 		},
 		{
-			name: "valid device command",
+			name: "required option missing",
 			command: Command{
-				Domain:    "device",
-				Operation: "status",
+				Domain:       "files",
+				Operation:    "search",
+				TargetDevice: "windows-main",
+			},
+			wantValid: false,
+			wantError: true,
+		},
+		{
+			name: "Optional options unaffected",
+			command: Command{
+				Domain:       "system",
+				Operation:    "status",
+				TargetDevice: "windows-main",
 			},
 			wantValid: true,
-		},
-		{
-			name: "unknown domain",
-			command: Command{
-				Domain:    "unknown",
-				Operation: "status",
-			},
-			wantErr: true,
-		},
-		{
-			name: "unsupported operation",
-			command: Command{
-				Domain:    "system",
-				Operation: "dance",
-			},
-			wantErr: true,
-		},
-		{
-			name: "empty domain",
-			command: Command{
-				Domain:    "",
-				Operation: "status",
-			},
-			wantErr: true,
-		},
-		{
-			name: "empty operation",
-			command: Command{
-				Domain:    "system",
-				Operation: "",
-			},
-			wantErr: true,
+			wantError: false,
 		},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			valid, err := ValidateCommand(tt.command)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			gotValid, err := ValidateCommand(test.command)
 
-			if valid != tt.wantValid {
-				t.Errorf("ValidateCommand() valid = %v, want %v", valid, tt.wantValid)
+			if gotValid != test.wantValid {
+				t.Errorf("expected valid=%v, got %v", test.wantValid, gotValid)
 			}
 
-			if (err != nil) != tt.wantErr {
-				t.Errorf("ValidateCommand() error = %v, wantErr %v", err, tt.wantErr)
+			if (err != nil) != test.wantError {
+				t.Errorf("expected error=%v, got error=%v", test.wantError, err)
 			}
 		})
 	}

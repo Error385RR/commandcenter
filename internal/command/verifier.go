@@ -4,14 +4,6 @@ import (
 	"errors"
 )
 
-type Command struct {
-	Domain       string
-	Resource     string
-	Operation    string
-	TargetDevice string
-	Options      map[string]string
-}
-
 func CommandVerifier(command Command) (bool, error) {
 
 	if command.Domain == "" {

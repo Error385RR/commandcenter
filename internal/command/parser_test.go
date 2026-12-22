@@ -10,36 +10,39 @@ func TestParser(t *testing.T) {
 		input          string
 		expectedDomain string
 		expectedOp     string
-		expectedDevice string
+		expectedTarget string
 		expectedOpts   map[string]string
 		wantErr        bool
 	}{
 		{
 			name:           "basic command",
-			input:          "system status",
-			expectedDomain: "system",
-			expectedOp:     "status",
-			expectedOpts:   map[string]string{},
-		},
-		{
-			name:           "command with device",
 			input:          "system status --device windows-main",
 			expectedDomain: "system",
 			expectedOp:     "status",
-			expectedDevice: "windows-main",
+			expectedTarget: "windows-main",
 			expectedOpts: map[string]string{
 				"device": "windows-main",
 			},
 		},
 		{
+			name:           "command with device",
+			input:          "process list --device linux-laptop",
+			expectedDomain: "process",
+			expectedOp:     "list",
+			expectedTarget: "linux-laptop",
+			expectedOpts: map[string]string{
+				"device": "linux-laptop",
+			},
+		},
+		{
 			name:           "multiple options",
-			input:          "files search --device windows-main --path projects",
+			input:          `files search --device windows-main --path "D:\My Projects"`,
 			expectedDomain: "files",
 			expectedOp:     "search",
-			expectedDevice: "windows-main",
+			expectedTarget: "windows-main",
 			expectedOpts: map[string]string{
 				"device": "windows-main",
-				"path":   "projects",
+				"path":   `D:\My Projects`,
 			},
 		},
 		{
@@ -54,7 +57,7 @@ func TestParser(t *testing.T) {
 		},
 		{
 			name:    "empty option name",
-			input:   "system status -- value",
+			input:   "system status --",
 			wantErr: true,
 		},
 		{
@@ -64,7 +67,7 @@ func TestParser(t *testing.T) {
 		},
 		{
 			name:    "option followed by another option",
-			input:   "system status --device --path projects",
+			input:   "system status --device --path",
 			wantErr: true,
 		},
 		{
@@ -74,52 +77,52 @@ func TestParser(t *testing.T) {
 		},
 		{
 			name:    "unknown domain",
-			input:   "unknown status",
+			input:   "unknown status --device windows-main",
 			wantErr: true,
 		},
 		{
 			name:    "unsupported operation",
-			input:   "system dance",
+			input:   "system restart --device windows-main",
 			wantErr: true,
 		},
 		{
 			name:    "unclosed quotation",
-			input:   `files search --path "unfinished`,
+			input:   `files search --device windows-main --path "D:\My Projects`,
 			wantErr: true,
 		},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := Parser(tt.input)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := Parser(test.input)
 
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("Parser() error = %v, wantErr %v", err, tt.wantErr)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("Parser() error = %v, wantErr %v", err, test.wantErr)
 			}
 
-			if tt.wantErr {
+			if test.wantErr {
 				return
 			}
 
-			if got.Domain != tt.expectedDomain {
-				t.Errorf("Domain = %q, want %q", got.Domain, tt.expectedDomain)
+			if got.Domain != test.expectedDomain {
+				t.Errorf("Domain = %q, want %q", got.Domain, test.expectedDomain)
 			}
 
-			if got.Operation != tt.expectedOp {
-				t.Errorf("Operation = %q, want %q", got.Operation, tt.expectedOp)
+			if got.Operation != test.expectedOp {
+				t.Errorf("Operation = %q, want %q", got.Operation, test.expectedOp)
 			}
 
-			if got.TargetDevice != tt.expectedDevice {
-				t.Errorf("TargetDevice = %q, want %q", got.TargetDevice, tt.expectedDevice)
+			if got.TargetDevice != test.expectedTarget {
+				t.Errorf("TargetDevice = %q, want %q", got.TargetDevice, test.expectedTarget)
 			}
 
-			if len(got.Options) != len(tt.expectedOpts) {
-				t.Fatalf("Options length = %d, want %d", len(got.Options), len(tt.expectedOpts))
+			if len(got.Options) != len(test.expectedOpts) {
+				t.Errorf("Options length = %d, want %d", len(got.Options), len(test.expectedOpts))
 			}
 
-			for key, expectedValue := range tt.expectedOpts {
-				if got.Options[key] != expectedValue {
-					t.Errorf("Options[%q] = %q, want %q", key, got.Options[key], expectedValue)
+			for key, expectedValue := range test.expectedOpts {
+				if gotValue, exists := got.Options[key]; !exists || gotValue != expectedValue {
+					t.Errorf("Options[%q] = %q, want %q", key, gotValue, expectedValue)
 				}
 			}
 		})
