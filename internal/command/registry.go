@@ -8,16 +8,20 @@ import (
 
 type CommandStatus string
 type Command struct {
-	ID           string
-	Domain       string
-	Resource     string
-	Operation    string
-	TargetDevice string
-	Options      map[string]string
-	Status       CommandStatus
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	ExpiresAt    time.Time
+	ID                string
+	Domain            string
+	Operation         string
+	TargetDevice      string
+	Options           map[string]string
+	External          bool // defined by the target's manifest, not the registry
+	Status            CommandStatus
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	ExpiresAt         time.Time
+	RejectionReason   string
+	Progress          int
+	ProgressMessage   string
+	ProgressUpdatedAt time.Time
 }
 
 type CommandDefinition struct {

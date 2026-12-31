@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CommandCenter Gateway</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><p class="eyebrow">COMMANDCENTER</p><h1>Gateway</h1></div>
+    <div id="account" hidden><span id="identity"></span><button id="logout" class="secondary">Sign out</button></div>
+  </header>
+  <main>
+    <section id="login-panel" class="panel login-panel">
+      <p class="eyebrow">LOCAL ADMINISTRATION</p>
+      <h2>Sign in</h2>
+      <p>Use the gateway credential created during local bootstrap.</p>
+      <form id="login-form">
+        <label for="credential">Gateway credential</label>
+        <input id="credential" name="credential" type="password" autocomplete="current-password" required>
+        <button type="submit">Sign in</button>
+      </form>
+      <p id="login-error" class="error" role="alert"></p>
+    </section>
+    <section id="workspace" hidden>
+      <div id="notice" role="status" aria-live="polite"></div>
+      <section class="panel">
+        <div class="section-heading"><div><p class="eyebrow">DEVICES</p><h2>Connected devices</h2></div><button id="refresh" class="secondary">Refresh</button></div>
+        <div id="devices" class="cards"></div>
+      </section>
+      <section class="panel">
+        <p class="eyebrow">COMMANDS</p><h2>Submit a command</h2>
+        <form id="command-form"><label for="command-text">Command text</label><textarea id="command-text" rows="3" required placeholder="system status --device laptop"></textarea><button type="submit">Submit</button></form>
+        <div id="command-result"></div>
+      </section>
+      <section class="panel"><p class="eyebrow">HISTORY</p><h2>Recent commands</h2><div id="history"></div></section>
+      <section id="security-panel" class="panel" hidden><p class="eyebrow">ENROLLMENT</p><h2>Device approvals</h2><div id="peers"></div></section>
+      <section id="accounts-panel" class="panel" hidden>
+        <p class="eyebrow">ACCESS</p><h2>Gateway accounts</h2>
+        <form id="principal-form" class="inline-form"><label for="principal-id">Account ID</label><input id="principal-id" required><label for="principal-role">Role</label><select id="principal-role"><option>viewer</option><option>operator</option><option>administrator</option></select><button type="submit">Create account</button></form>
+        <div id="principals"></div>
+      </section>
+      <section id="admin-tools" class="panel" hidden><p class="eyebrow">ADMINISTRATION</p><h2>Backups and pairing</h2><div class="actions"><button id="new-pairing">Create pairing token</button><button id="backup" class="secondary">Create backup</button></div><pre id="admin-result"></pre></section>
+    </section>
+  </main>
+</body>
+</html>

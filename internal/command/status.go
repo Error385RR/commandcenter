@@ -1,6 +1,7 @@
 package command
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -17,14 +18,20 @@ const (
 	EXPIRED    CommandStatus = "EXPIRED"
 	CANCELLED  CommandStatus = "CANCELLED"
 	REJECTED   CommandStatus = "REJECTED"
+
+	// RECOVERY_REQUIRED: the coordinator cannot tell what happened and must ask the agent.
+	RECOVERY_REQUIRED CommandStatus = "RECOVERY_REQUIRED"
+	// UNKNOWN: the outcome cannot be determined. It is terminal.
+	UNKNOWN CommandStatus = "UNKNOWN"
 )
 
 var allowedTransitions = map[CommandStatus][]CommandStatus{
-	QUEUED:     {DISPATCHED, CANCELLED, EXPIRED, REJECTED},
-	DISPATCHED: {ACCEPTED, REJECTED, FAILED},
-	ACCEPTED:   {RUNNING, FAILED},
-	RUNNING:    {SUCCEEDED, FAILED, RECOVERING},
-	RECOVERING: {RUNNING, SUCCEEDED, FAILED},
+	QUEUED:            {DISPATCHED, CANCELLED, EXPIRED, REJECTED},
+	DISPATCHED:        {ACCEPTED, REJECTED, FAILED, RECOVERY_REQUIRED},
+	ACCEPTED:          {RUNNING, SUCCEEDED, FAILED, RECOVERY_REQUIRED, UNKNOWN},
+	RUNNING:           {SUCCEEDED, FAILED, RECOVERING, RECOVERY_REQUIRED, UNKNOWN},
+	RECOVERING:        {RUNNING, SUCCEEDED, FAILED, RECOVERY_REQUIRED, UNKNOWN},
+	RECOVERY_REQUIRED: {RECOVERING, SUCCEEDED, FAILED, UNKNOWN},
 }
 
 func GetTransitions() map[CommandStatus][]CommandStatus {
@@ -52,6 +59,12 @@ func (c *Command) Touch() {
 func (c *Command) Validate() error {
 	if _, err := CommandVerifier(*c); err != nil {
 		return err
+	}
+	if c.External {
+		if c.TargetDevice == "" {
+			return errors.New("command requires a target device")
+		}
+		return nil
 	}
 	if _, err := ValidateCommand(*c); err != nil {
 		return err

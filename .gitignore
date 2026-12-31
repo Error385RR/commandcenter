@@ -1,4 +1,3 @@
-*.mod
 # Binaries for programs and plugins
 *.exe
 *.exe~
@@ -30,3 +29,15 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+*.db
+agent-journal/
+agent-state/
+coordinator-ca/
+gateway-state/
+owner.sock
+
+
+
+
+bin/

@@ -11,6 +11,7 @@ type CommandResult struct {
 	DeviceID   string
 	Output     string
 	Error      string
+	Unknown    bool // the command may or may not have run
 	StartedAt  time.Time
 	FinishedAt time.Time
 }

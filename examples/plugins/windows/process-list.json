@@ -1,0 +1,8 @@
+{
+  "name": "process.list",
+  "version": 1,
+  "description": "List process IDs and names",
+  "risk": "read",
+  "program": "process-list.ps1",
+  "interpreter": ["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"]
+}
