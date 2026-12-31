@@ -19,7 +19,7 @@ import (
 	"commandcenter/internal/capability"
 )
 
-// pluginFile is one *.json file in the plugin folder.
+// pluginFile is a manifest in a plugin folder.
 type pluginFile struct {
 	capability.Manifest
 	Program     string   `json:"program"`               // a file in the same folder
@@ -65,8 +65,10 @@ func (l *limited) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// LoadPlugins declares every plugin in dir. Options reach a plugin as a JSON
-// object on standard input, never as arguments or through a shell.
+// LoadPlugins declares every plugin in dir. Each plugin can live in its own
+// subdirectory containing manifest.json and its program. Legacy *.json
+// manifests directly in dir are also supported. Options reach a plugin as a
+// JSON object on standard input, never as arguments or through a shell.
 func (a *Agent) LoadPlugins(dir string) error {
 	dir, err := filepath.Abs(dir)
 	if err != nil {
@@ -75,19 +77,42 @@ func (a *Agent) LoadPlugins(dir string) error {
 	if err := safe(dir, true); err != nil {
 		return err
 	}
-	files, err := filepath.Glob(filepath.Join(dir, "*.json"))
+
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return err
 	}
-	for _, file := range files {
-		if err := a.loadPlugin(dir, file); err != nil {
-			return fmt.Errorf("plugin %s: %w", filepath.Base(file), err)
+	for _, entry := range entries {
+		path := filepath.Join(dir, entry.Name())
+
+		if entry.IsDir() {
+			if err := safe(path, true); err != nil {
+				return fmt.Errorf("plugin %s: %w", entry.Name(), err)
+			}
+			manifest := filepath.Join(path, "manifest.json")
+			if err := a.loadPlugin(path, manifest); err != nil {
+				return fmt.Errorf("plugin %s: %w", entry.Name(), err)
+			}
+			continue
+		}
+
+		// Preserve compatibility with the original flat plugins/*.json layout.
+		if !entry.Type().IsRegular() && !strings.HasSuffix(entry.Name(), ".json") {
+			continue
+		}
+		if strings.HasSuffix(entry.Name(), ".json") {
+			if err := a.loadPlugin(dir, path); err != nil {
+				return fmt.Errorf("plugin %s: %w", entry.Name(), err)
+			}
 		}
 	}
 	return nil
 }
 
 func (a *Agent) loadPlugin(dir, file string) error {
+	if err := safe(dir, true); err != nil {
+		return err
+	}
 	if err := safe(file, false); err != nil {
 		return err
 	}
